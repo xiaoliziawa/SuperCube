@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "supercube:block/mirror_polyhedron"
+  }
+}

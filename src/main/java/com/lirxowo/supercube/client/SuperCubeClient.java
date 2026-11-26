@@ -7,6 +7,8 @@ import com.lirxowo.supercube.client.renderer.GlassCubeRenderer;
 import com.lirxowo.supercube.client.renderer.GlassCubeRenderTypes;
 import com.lirxowo.supercube.client.renderer.HypercubeRenderer;
 import com.lirxowo.supercube.client.renderer.HypercubeRenderTypes;
+import com.lirxowo.supercube.client.renderer.MirrorPolyhedronRenderer;
+import com.lirxowo.supercube.client.renderer.MirrorPolyhedronRenderTypes;
 import com.lirxowo.supercube.client.renderer.NeonwaveRenderer;
 import com.lirxowo.supercube.client.renderer.NeonwaveRenderTypes;
 import com.lirxowo.supercube.client.renderer.RubikCubeRenderer;
@@ -34,6 +36,7 @@ public final class SuperCubeClient {
         event.registerBlockEntityRenderer(SuperCubeContent.RUBIK_CUBE_BLOCK_ENTITY.get(), context -> new RubikCubeRenderer());
         event.registerBlockEntityRenderer(SuperCubeContent.NEONWAVE_BLOCK_ENTITY.get(), context -> new NeonwaveRenderer());
         event.registerBlockEntityRenderer(SuperCubeContent.GLASS_CUBE_BLOCK_ENTITY.get(), context -> new GlassCubeRenderer());
+        event.registerBlockEntityRenderer(SuperCubeContent.MIRROR_POLYHEDRON_BLOCK_ENTITY.get(), context -> new MirrorPolyhedronRenderer());
     }
 
     @SubscribeEvent
@@ -51,5 +54,8 @@ public final class SuperCubeClient {
         event.registerOitPipelineSet(NeonwaveRenderTypes.OIT_PIPELINES);
         event.registerPipeline(GlassCubeRenderTypes.PIPELINE);
         event.registerOitPipelineSet(GlassCubeRenderTypes.OIT_PIPELINES);
+        event.registerPipeline(MirrorPolyhedronRenderTypes.PIPELINE);
+        event.registerPipeline(MirrorPolyhedronRenderTypes.GLOW_PIPELINE);
+        event.registerOitPipelineSet(MirrorPolyhedronRenderTypes.OIT_PIPELINES);
     }
 }

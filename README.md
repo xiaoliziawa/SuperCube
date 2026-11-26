@@ -1,7 +1,7 @@
 
 # SuperCube
 
-Shader-driven tesseract and black hole projectors for Minecraft 26.3 / NeoForge 26.3.0.90, using Java 25.
+Shader-driven projectors for Minecraft 26.3 / NeoForge 26.3.0.90, using Java 25.
 
 ## In Game
 
@@ -37,14 +37,24 @@ Walking inside the cube keeps the same layered, colored surfaces and glass shadi
 
 Centered, rotated-grid pixel samples replace the screen-seeded random offsets. Ray steps are deterministic, and each segment is clipped to the thin disk before integrating its density with up to eight midpoint samples. This reduces grain and missed disk intersections without applying a screen-space blur or changing the supplied textures. Inside the projection, the renderer caps pixel samples at two and density samples at four to bound the cost when the effect fills the screen. Rays entering or crossing the black hole core terminate with the accumulated disk emission; core and empty exterior segments skip disk sampling, and degenerate ray directions terminate safely.
 
-Right-click either pedestal to edit its settings:
+Find **Mirror Polyhedron Projector** in the Functional Blocks creative tab, or use:
+
+```mcfunction
+/give @s supercube:mirror_polyhedron
+```
+
+The projection adapts the supplied CC0 shader "Let's self reflect": a rotating polyhedron with blue glass faces, orange outer edges, pink internal mirror reflections and a central sphere. The original `poly_U=1`, `poly_V=0.5`, `poly_W=1`, `poly_type=3`, `poly_zoom=2`, inner sphere radius `1`, refraction index `0.9` and rotation speed `0.25` are preserved. The player's camera provides the three-dimensional viewpoint; interpolated world time drives the animation. The original blue lighting environment is retained in reflections and refractions, while the world remains visible outside the object and its small edge halo. There are no channel textures or shader-pack dependencies. See [shader credits](SHADER_CREDITS.md).
+
+The actual ray-marched surface supplies depth, including the far shell when viewed from inside. Classic transparency separates the depth-writing object from its non-depth-writing exterior halo. Improved transparency uses the same silhouette, depth and halo opacity in all three OIT passes; the two alpha-only passes skip internal reflections. Size, offsets, beam, saved settings and server synchronization use the shared projector implementation.
+
+Right-click any pedestal to edit its settings:
 
 | Setting | Range | Default |
 | --- | --- | --- |
 | Size | Integer multipliers from 1 to 20 | 1, preserving the original size |
 | X / Y / Z offset | -20 to 20 blocks on each world axis, in 0.25-block steps | 0 |
 
-Changing size raises either projection to keep it above the pedestal before the Y offset is applied, and also scales the tesseract's edge thickness. X and Z offsets move it horizontally; positive Y raises it. The beam stays attached to the pedestal. Apply saves the settings; Cancel or Escape discards edits; Reset restores size 1 and zero offsets in the editor. Each placed projector saves its own settings with the world and synchronizes changes to tracking players. The server checks the open menu, interaction distance and allowed ranges before accepting an update.
+Changing size raises the projection to keep it above the pedestal before the Y offset is applied, and also scales the tesseract's edge thickness. X and Z offsets move it horizontally; positive Y raises it. The beam stays attached to the pedestal. Apply saves the settings; Cancel or Escape discards edits; Reset restores size 1 and zero offsets in the editor. Each placed projector saves its own settings with the world and synchronizes changes to tracking players. The server checks the open menu, interaction distance and allowed ranges before accepting an update.
 
 The animation uses interpolated world time, stops while a singleplayer world is paused, and does not require a block entity ticker or animation packets. The item model shows the pedestal; the animated projection appears when placed.
 
@@ -94,6 +104,24 @@ Glass cube client settings are in `config/supercube-glass-cube-client.toml`:
 | `beamOpacity` | `0.24` | Beam opacity, multiplied by projection opacity |
 | `viewDistance` | `64` | Rendering distance from the projection and beam bounds |
 
+Mirror polyhedron client settings are in `config/supercube-mirror-polyhedron-client.toml`:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `true` | Show mirror polyhedron projections |
+| `radius` | `2.0` | Projection boundary radius in blocks, before the size multiplier |
+| `animationSpeed` | `1.0` | Multiplier for the source's rotation speed; `0` freezes the effect |
+| `opacity` | `1.0` | Projection opacity |
+| `maxBounces` | `6` | Internal reflections, from 1 to 8 |
+| `innerMarchSteps` | `50` | Steps per reflected ray, from 16 to 96 |
+| `outerMarchSteps` | `90` | Surface ray steps, from 32 to 128 |
+| `samples` | `1` | Centered reflection samples per pixel, from 1 to 4; capped at 2 inside |
+| `beamEnabled` | `true` | Show the projection beam |
+| `beamOpacity` | `0.24` | Beam opacity, multiplied by projection opacity |
+| `viewDistance` | `64` | Rendering distance from the projection and beam bounds |
+
+Default reflection counts and marching budgets match the supplied shader. Increasing `samples` reduces aliasing in the repeated mirror images at additional GPU cost. The shape parameters are named constants in `mirror_polyhedron_bounds.glsl`; the inner sphere and refraction index are in `mirror_polyhedron_scene.glsl`.
+
 ## Rendering API Research
 
 Implementation signatures were checked against the exact local source artifacts, rather than inferred from older tutorials:
@@ -121,6 +149,8 @@ The CPU emits 32 edge quads (128 vertices / 4 KiB) and, when enabled, a 32-segme
 The 4D camera distance is greater than the vertex radius, keeping the perspective denominator positive for every rotation. The shader handles collapsed and camera-aligned edges. Animation phases wrap at a common period for all rotation planes to preserve precision over long sessions.
 
 ## Verification
+
+The mirror polyhedron addition passed Gradle `compileJava`, `processResources` and `jar`. All 20 core, glow and OIT vertex/fragment variants compiled to SPIR-V with the Minecraft 26.3 includes and both depth conventions. Twenty offscreen cases on an RTX 4060 Laptop GPU passed animation, camera orbit, internal reflection counts, transparent exterior, non-depth-writing halo, inside-shell and inside-sphere views, portrait/wide framing, size 20, minimum/maximum quality, opacity, disabled rendering and foreground depth occlusion. Floating-point color/depth samples remained finite. Captures are in `build/codex-validation/mirror_polyhedron/`; these checks do not replace an in-game test.
 
 Gradle `compileJava` and `processResources` passed with JDK 25 against the cached Minecraft and NeoForge dependencies. The Minecraft client started and completed resource loading without mod or shader compilation errors, generated both client configs, and shut down cleanly. All three shader programs compiled to SPIR-V for their classic and three OIT stages with both depth conventions: 52 shader compilations.
 

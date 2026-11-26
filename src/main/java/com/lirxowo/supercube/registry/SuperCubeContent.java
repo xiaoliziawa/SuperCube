@@ -57,6 +57,12 @@ public final class SuperCubeContent {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ProjectorBlockEntity>> GLASS_CUBE_BLOCK_ENTITY = BLOCK_ENTITIES.register(
             "glass_cube", () -> new BlockEntityType<>((pos, state) -> new ProjectorBlockEntity(
                     SuperCubeContent.GLASS_CUBE_BLOCK_ENTITY.get(), pos, state), GLASS_CUBE.get()));
+    public static final DeferredBlock<ProjectorBlock> MIRROR_POLYHEDRON = registerProjector(
+            "mirror_polyhedron", () -> SuperCubeContent.MIRROR_POLYHEDRON_BLOCK_ENTITY.get());
+    public static final DeferredItem<BlockItem> MIRROR_POLYHEDRON_ITEM = ITEMS.registerSimpleBlockItem(MIRROR_POLYHEDRON);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ProjectorBlockEntity>> MIRROR_POLYHEDRON_BLOCK_ENTITY = BLOCK_ENTITIES.register(
+            "mirror_polyhedron", () -> new BlockEntityType<>((pos, state) -> new ProjectorBlockEntity(
+                    SuperCubeContent.MIRROR_POLYHEDRON_BLOCK_ENTITY.get(), pos, state), MIRROR_POLYHEDRON.get()));
     public static final DeferredHolder<MenuType<?>, MenuType<ProjectionMenu>> PROJECTION_MENU = MENUS.register(
             "hypercube", () -> IMenuTypeExtension.create(ProjectionMenu::new));
 
@@ -80,6 +86,7 @@ public final class SuperCubeContent {
             event.accept(RUBIK_CUBE_ITEM.get());
             event.accept(NEONWAVE_ITEM.get());
             event.accept(GLASS_CUBE_ITEM.get());
+            event.accept(MIRROR_POLYHEDRON_ITEM.get());
         }
     }
 }
