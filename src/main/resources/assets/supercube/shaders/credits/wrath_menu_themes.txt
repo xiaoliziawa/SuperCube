@@ -30,8 +30,14 @@ The Kaliset texture is generated from the original 3072x3072, 14-iteration,
 0.584 Julia formula. Float samples are packed into RGBA bytes and decoded
 before interpolation. The original star-field palette, color accents,
 menu intensity, sky overlay and spiral galaxy shader are retained.
+The default VisualOverlayIntensity=0.5 produces 11 star layers, not the
+19-layer maximum. The original menu intensity remains 1.18.
+The sky tint is (78, 78, 78, 193), preserving successive RGBA8 truncation
+and clamping of Color(88, 88, 88) * 1.18 * 0.76 and source-alpha blending.
 Galaxy layout and smoke lifetimes are cached with deterministic menu seeds;
-smoke movement and decay are evaluated analytically from the menu clock.
+smoke movement is evaluated analytically from the menu clock. Color decay
+uses the source's 8-bit per-update truncation and clamped tint multiplications,
+rather than retaining bright smoke with a floating-point exponential fade.
 
 The Insouciant, Carmine Yonder / 无意识的殷红远方
 Content/MainMenuThemes/AvatarRiftSkyMainMenu.cs

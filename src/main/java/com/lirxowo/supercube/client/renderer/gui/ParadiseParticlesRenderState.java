@@ -36,6 +36,12 @@ public record ParadiseParticlesRenderState(RenderPipeline pipeline, TextureSetup
         float radius = 128.0F * 1.56F * pixelScale;
         for (Smoke smoke : SMOKE) {
             float age = (frames + smoke.phase) % smoke.lifetime;
+            int elapsedTicks = (int) age + 1;
+            int alpha = ARGB.alpha(smoke.color) - elapsedTicks;
+            float opacity = Math.clamp((smoke.lifetime - elapsedTicks - 1.0F) / 14.0F, 0.0F, 1.0F);
+            if (alpha <= 0 || opacity <= 0.0F) {
+                continue;
+            }
             float distance = (1.0F - (float) Math.pow(0.983, age)) / 0.017F;
             float centerX = smoke.centerX * horizontalScale + smoke.velocityX * distance * pixelScale;
             float centerY = spawnHeight + smoke.velocityY * distance * pixelScale;
@@ -43,11 +49,19 @@ public record ParadiseParticlesRenderState(RenderPipeline pipeline, TextureSetup
                 continue;
             }
             float rotation = smoke.rotation + smoke.velocityX * 0.00983F * distance;
-            float opacity = (float) Math.pow(0.997, age) * Math.clamp((smoke.lifetime - age - 1.0F) / 14.0F, 0.0F, 1.0F)
-                    * 0.9F * 1.18F * 0.44F;
-            int color = ARGB.colorFromFloat(opacity, smoke.red * opacity, smoke.green * opacity, smoke.blue * opacity);
+            int color = ARGB.color(alpha, Math.max(ARGB.red(smoke.color) - elapsedTicks, 0),
+                    Math.max(ARGB.green(smoke.color) - elapsedTicks, 0), Math.max(ARGB.blue(smoke.color) - elapsedTicks, 0));
+            color = scaleSourceColor(color, opacity);
+            color = scaleSourceColor(color, 1.18F);
+            color = scaleSourceColor(color, 0.44F);
             quad(consumer, centerX, centerY, radius, (float) Math.cos(rotation), (float) Math.sin(rotation), color, IDENTITY);
         }
+    }
+
+    private static int scaleSourceColor(int color, float scale) {
+        return ARGB.color(Math.clamp((int) (ARGB.alpha(color) * scale), 0, 255),
+                Math.clamp((int) (ARGB.red(color) * scale), 0, 255), Math.clamp((int) (ARGB.green(color) * scale), 0, 255),
+                Math.clamp((int) (ARGB.blue(color) * scale), 0, 255));
     }
 
     private void quad(VertexConsumer consumer, float centerX, float centerY, float radius, float cosine, float sine,
@@ -131,9 +145,9 @@ public record ParadiseParticlesRenderState(RenderPipeline pipeline, TextureSetup
             float velocityX = (float) Math.cos(angle) * speed;
             float velocityY = -5.0F - random.nextFloat() * 18.0F + (float) Math.sin(angle) * speed;
             float tint = 0.5F + random.nextFloat() * 0.35F;
+            int color = ARGB.color(255, (int) (255.0F - 10.0F * tint), (int) (127.0F + 95.0F * tint), (int) (80.0F + 99.0F * tint));
             particles.add(new Smoke(position, velocityX, velocityY, random.nextFloat() * (float) (Math.PI * 2.0),
-                    (255.0F - 10.0F * tint) / 255.0F, (127.0F + 95.0F * tint) / 255.0F,
-                    (80.0F + 99.0F * tint) / 255.0F, lifetime, random.nextFloat() * lifetime));
+                    scaleSourceColor(color, 0.9F), lifetime, random.nextFloat() * lifetime));
         }
         return List.copyOf(particles);
     }
@@ -147,6 +161,5 @@ public record ParadiseParticlesRenderState(RenderPipeline pipeline, TextureSetup
 
     private record Galaxy(float centerX, float centerY, float scale, TextureTransform transform, int outerColor, int innerColor) {}
 
-    private record Smoke(float centerX, float velocityX, float velocityY, float rotation, float red, float green, float blue,
-                         int lifetime, float phase) {}
+    private record Smoke(float centerX, float velocityX, float velocityY, float rotation, int color, int lifetime, float phase) {}
 }
