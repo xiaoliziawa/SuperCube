@@ -1,0 +1,49 @@
+Wrath of the Gods main-menu scenes
+Source: the WrathOfTheGodsPublic checkout supplied by the project owner.
+
+Ascent / 飞升
+Content/MainMenuThemes/XAscentMainNenu.cs
+Core/World/GameScenes/TerminusStairway/TerminusStairwaySky.cs
+Core/World/GameScenes/TerminusStairway/TerminusStairwayPalettes.json
+Assets/AutoloadedEffects/Shaders/SkyAndZoneEffects/TerminusBottomCloudShader.fx
+
+The initial sky palette, island tint and bottom-mist formula are retained.
+Terraria vanilla Cloud[0..21] and Background[180..183] sprites are absent
+from the supplied mod checkout; clouds and islands are procedural substitutes.
+PerlinNoise is shared with the wind background without modification.
+
+Paradise's Shining Backdrop / 乐园盛景
+Content/MainMenuThemes/XNamelessDeityDimensionMainMenu.cs
+Content/NPCs/Bosses/NamelessDeity/SpecificEffectManagers/CosmicBackgroundSystem.cs
+Content/NPCs/Bosses/NamelessDeity/SpecificEffectManagers/NamelessDeityDimensionSkyGenerator.cs
+Content/NPCs/Bosses/NamelessDeity/SpecificEffectManagers/NamelessDeitySky.cs
+Assets/AutoloadedEffects/Shaders/SkyAndZoneEffects/CosmicBackgroundShader.fx
+Assets/AutoloadedEffects/Shaders/Objects/NamelessDeity/GalaxyShader.fx
+
+Original texture -> Minecraft resource
+TurbulentNoise.png -> textures/menu/paradise_noise.png
+NamelessDeitySky.png -> textures/menu/paradise_sky.png
+MoltenNoise.png -> textures/menu/paradise_galaxy.png
+Fog.png -> textures/menu/paradise_fog.png
+
+The Kaliset texture is generated from the original 3072x3072, 14-iteration,
+0.584 Julia formula. Float samples are packed into RGBA bytes and decoded
+before interpolation. The original star-field palette, color accents,
+menu intensity, sky overlay and spiral galaxy shader are retained.
+Galaxy layout and smoke lifetimes are cached with deterministic menu seeds;
+smoke movement and decay are evaluated analytically from the menu clock.
+
+The Insouciant, Carmine Yonder / 无意识的殷红远方
+Content/MainMenuThemes/AvatarRiftSkyMainMenu.cs
+Content/NPCs/Bosses/Avatar/SpecificEffectManagers/AvatarRiftSky.cs
+Assets/AutoloadedEffects/Shaders/SkyAndZoneEffects/AvatarPhase1BackgroundShader.fx
+
+WavyBlotchNoise.png -> textures/menu/rift_noise.png
+WatercolorNoiseA.png -> textures/menu/avatar_watercolor.png
+
+The phase-one palette, moving warped noise and polar darkening are retained.
+Boss-triggered lightning is inactive in the source's menu state.
+
+All themes keep Minecraft's own title controls, branding and logo.
+The previously requested Assets/Sounds/Music/ascent.ogg loops for every theme.
+These supplied assets are not relicensed as MIT or CC0 by this adaptation.

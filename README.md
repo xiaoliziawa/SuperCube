@@ -3,6 +3,41 @@
 
 Shader-driven projectors for Minecraft 26.3 / NeoForge 26.3.0.90, using Java 25.
 
+## Main Menu Background
+
+The default title background is **Turbulent Expanse (无边紊流)** from Wrath of the Gods. It ports `AvatarPhase2BackgroundShader.fx` with the original Standard palette, curved wind, moving brightness mask, high-frequency noise, hue transitions, vignette and darkening accents. The supplied PerlinNoise, WavyBlotchNoiseDetailed and WatercolorNoiseA textures are included unchanged and sampled with linear wrapping; PerlinNoise also supplies the anti-banding noise. The source's menu parameters and `0.6` animation-speed factor are preserved. A real-time clock drives the effect without requiring a loaded world.
+
+The title screen now offers five backgrounds:
+
+| Theme key | Display name | Background |
+| --- | --- | --- |
+| `AVATAR_WIND` | Turbulent Expanse / 无边紊流 | The original phase-two wind shader and Standard palette |
+| `ASCENT` | Ascent / 飞升 | The stairway sky palette, moving cloud layers, floating islands and bottom mist |
+| `PARADISE` | Paradise's Shining Backdrop / 乐园盛景 | The generated Kaliset star field, sky overlay, spiral galaxies and rising smoke |
+| `AVATAR_RIFT` | The Insouciant, Carmine Yonder / 无意识的殷红远方 | The original phase-one crimson noise and darkening shader |
+| `STAR_NEST` | Star Nest | Pablo Roman Andrioli's MIT-licensed shader, retaining its colors and default 17/20 sampling |
+
+Click **Theme / 主题** beside **Singleplayer / 单人游戏** to cycle through these backgrounds in the listed order. The tooltip names the current theme. The button changes the background immediately, enables the custom background if it was disabled, and saves the client config at each click. Later title-screen initialization and subsequent launches read the saved `theme`; they do not reset it to the first entry. The button also supports the demo menu and avoids the development test-world button.
+
+Ascent preserves the supplied sky colors and mist formula. Its cloud and floating-island silhouettes are procedural substitutes: the source depends on Terraria's vanilla `Cloud[0..21]` and `Background[180..183]` sprites, which are not included in the supplied mod checkout. This theme is therefore a scene adaptation, not a pixel-identical sprite port.
+
+Paradise includes the original TurbulentNoise, NamelessDeitySky, MoltenNoise and Fog images. Its 3072x3072 Kaliset texture is generated from the source's 14-iteration, `0.584` Julia formula. Floating-point samples are packed losslessly into RGBA bytes and decoded before bilinear interpolation. The original galaxy spiral shader and smoke motion/decay are retained; the sprite layouts use cached, deterministic menu seeds rather than regenerating random data each frame. Rift uses the original WavyBlotchNoise and WatercolorNoiseA images. See [shader credits](SHADER_CREDITS.md) for the source files and adaptation details.
+
+Only the title screen's panorama entry is replaced; Minecraft and NeoForge continue rendering the logo, splash, buttons, tooltips and branding. The themes use registered RenderPearl GUI pipelines and shared fullscreen geometry. Paradise adds two batched additive sprite layers with cached layouts. Normalized coordinates and the current framebuffer aspect ratio support window resizing and GUI scaling. The original panorama is skipped while the shader is enabled.
+
+The main-menu soundtrack for all five themes remains the supplied `ascent.ogg` from WrathOfTheGodsPublic. It streams from the mod resources and loops continuously without the original menu music's delay. It continues through the out-of-game menu pages and stops when entering a world or switching to a different music context, such as the credits. The original Music and Master volume controls apply. Muting music stops the track; restoring volume starts it again. The music switch is independent of the background shader switch.
+
+Settings are in `config/supercube-star-nest-client.toml`:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `true` | Use the custom title background; `false` restores the original panorama |
+| `musicEnabled` | `true` | Loop Ascent in the main menus; `false` restores the original menu soundtrack |
+| `theme` | `"AVATAR_WIND"` on first use | One of the five keys listed above; the theme button saves the selected value immediately |
+| `animationSpeed` | `1.0` | Multiplier for the selected background's original speed; `0` freezes it |
+| `iterations` | `17` | Star Nest only: fractal iterations per volume sample, from 8 to 24 |
+| `volumeSteps` | `20` | Star Nest only: volume samples per pixel, from 8 to 32; the sampled range stays constant |
+
 ## In Game
 
 Find **Hypercube Projector** in the Functional Blocks creative tab, or use:
@@ -149,6 +184,8 @@ The CPU emits 32 edge quads (128 vertices / 4 KiB) and, when enabled, a 32-segme
 The 4D camera distance is greater than the vertex radius, keeping the perspective denominator positive for every rotation. The shader handles collapsed and camera-aligned edges. Animation phases wrap at a common period for all rotation planes to preserve precision over long sessions.
 
 ## Verification
+
+The five-theme menu expansion passed Gradle `compileJava`, `processResources` and `jar`. All 28 menu vertex/fragment stages compiled to SPIR-V using the Minecraft 26.3 includes and both depth conventions. These are compilation checks only: no Minecraft client, rendering test, audio playback or restart/persistence test was run for this change. Theme persistence uses NeoForge's client config save API rather than an in-memory-only setting.
 
 The mirror polyhedron addition passed Gradle `compileJava`, `processResources` and `jar`. All 20 core, glow and OIT vertex/fragment variants compiled to SPIR-V with the Minecraft 26.3 includes and both depth conventions. Twenty offscreen cases on an RTX 4060 Laptop GPU passed animation, camera orbit, internal reflection counts, transparent exterior, non-depth-writing halo, inside-shell and inside-sphere views, portrait/wide framing, size 20, minimum/maximum quality, opacity, disabled rendering and foreground depth occlusion. Floating-point color/depth samples remained finite. Captures are in `build/codex-validation/mirror_polyhedron/`; these checks do not replace an in-game test.
 

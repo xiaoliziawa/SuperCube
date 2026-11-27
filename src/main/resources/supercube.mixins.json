@@ -3,6 +3,7 @@
   "package": "com.lirxowo.supercube.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [],
+  "client": ["client.ScreenMixin", "client.AbstractSoundInstanceAccessor"],
   "injectors": {
     "defaultRequire": 1
   },

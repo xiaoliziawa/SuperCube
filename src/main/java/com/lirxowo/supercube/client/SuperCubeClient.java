@@ -13,6 +13,7 @@ import com.lirxowo.supercube.client.renderer.NeonwaveRenderer;
 import com.lirxowo.supercube.client.renderer.NeonwaveRenderTypes;
 import com.lirxowo.supercube.client.renderer.RubikCubeRenderer;
 import com.lirxowo.supercube.client.renderer.RubikCubeRenderTypes;
+import com.lirxowo.supercube.client.renderer.gui.MenuBackgroundRenderer;
 import com.lirxowo.supercube.client.screen.ProjectionScreen;
 import com.lirxowo.supercube.registry.SuperCubeContent;
 import net.neoforged.api.distmarker.Dist;
@@ -57,5 +58,12 @@ public final class SuperCubeClient {
         event.registerPipeline(MirrorPolyhedronRenderTypes.PIPELINE);
         event.registerPipeline(MirrorPolyhedronRenderTypes.GLOW_PIPELINE);
         event.registerOitPipelineSet(MirrorPolyhedronRenderTypes.OIT_PIPELINES);
+        event.registerPipeline(MenuBackgroundRenderer.STAR_NEST_PIPELINE);
+        event.registerPipeline(MenuBackgroundRenderer.AVATAR_WIND_PIPELINE);
+        event.registerPipeline(MenuBackgroundRenderer.ASCENT_PIPELINE);
+        event.registerPipeline(MenuBackgroundRenderer.PARADISE_PIPELINE);
+        event.registerPipeline(MenuBackgroundRenderer.AVATAR_RIFT_PIPELINE);
+        event.registerPipeline(MenuBackgroundRenderer.PARADISE_GALAXY_PIPELINE);
+        event.registerPipeline(MenuBackgroundRenderer.PARADISE_SMOKE_PIPELINE);
     }
 }

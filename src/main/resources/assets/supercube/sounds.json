@@ -1,0 +1,10 @@
+{
+  "music.menu": {
+    "sounds": [
+      {
+        "name": "supercube:music/ascent",
+        "stream": true
+      }
+    ]
+  }
+}

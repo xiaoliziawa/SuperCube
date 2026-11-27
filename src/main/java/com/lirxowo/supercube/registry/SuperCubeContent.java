@@ -6,6 +6,8 @@ import com.lirxowo.supercube.block.entity.ProjectorBlockEntity;
 import com.lirxowo.supercube.menu.ProjectionMenu;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -24,8 +26,12 @@ public final class SuperCubeContent {
     private static final int LIGHT_LEVEL = 10;
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(SuperCube.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(SuperCube.MODID);
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, SuperCube.MODID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, SuperCube.MODID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, SuperCube.MODID);
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> MENU_MUSIC = SOUNDS.register("music.menu",
+            () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(SuperCube.MODID, "music.menu")));
 
     public static final DeferredBlock<ProjectorBlock> HYPERCUBE = registerProjector(
             "hypercube", () -> SuperCubeContent.HYPERCUBE_BLOCK_ENTITY.get());
@@ -74,6 +80,7 @@ public final class SuperCubeContent {
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        SOUNDS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         MENUS.register(modBus);
         modBus.addListener(SuperCubeContent::addCreativeTabContents);

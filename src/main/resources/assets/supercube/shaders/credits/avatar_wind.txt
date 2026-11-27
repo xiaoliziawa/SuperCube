@@ -1,0 +1,12 @@
+Turbulent Expanse / Avatar Wind
+Source: Wrath of the Gods, supplied by the project owner.
+
+Adapted from:
+Content/MainMenuThemes/AvatarWindMainMenu.cs
+Content/NPCs/Bosses/Avatar/SpecificEffectManagers/AvatarOfEmptinessSky.cs
+Content/NPCs/Bosses/Avatar/AvatarDimensionBackgroundPalettes.json (Standard)
+Assets/AutoloadedEffects/Shaders/SkyAndZoneEffects/AvatarPhase2BackgroundShader.fx
+
+The original PerlinNoise, WavyBlotchNoiseDetailed and WatercolorNoiseA PNG files
+are included unchanged. The source's menu palette, curvature, noise detail,
+color transitions, vignette, darkening accents and time multiplier are retained.

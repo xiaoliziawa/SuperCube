@@ -6,6 +6,7 @@ import com.lirxowo.supercube.config.HypercubeConfig;
 import com.lirxowo.supercube.config.MirrorPolyhedronConfig;
 import com.lirxowo.supercube.config.NeonwaveConfig;
 import com.lirxowo.supercube.config.RubikCubeConfig;
+import com.lirxowo.supercube.config.StarNestConfig;
 import com.lirxowo.supercube.network.UpdateProjectionPayload;
 import com.lirxowo.supercube.registry.SuperCubeContent;
 import net.neoforged.bus.api.IEventBus;
@@ -27,6 +28,7 @@ public class SuperCube {
         container.registerConfig(ModConfig.Type.CLIENT, NeonwaveConfig.SPEC, "supercube-neonwave-client.toml");
         container.registerConfig(ModConfig.Type.CLIENT, GlassCubeConfig.SPEC, "supercube-glass-cube-client.toml");
         container.registerConfig(ModConfig.Type.CLIENT, MirrorPolyhedronConfig.SPEC, "supercube-mirror-polyhedron-client.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, StarNestConfig.SPEC, "supercube-star-nest-client.toml");
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
