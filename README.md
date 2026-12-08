@@ -25,7 +25,9 @@ Paradise includes the original TurbulentNoise, NamelessDeitySky, MoltenNoise and
 
 Paradise's star field uses 11 layers, matching Wrath of the Gods' default `VisualOverlayIntensity=0.5`, rather than the 19-layer maximum. The original `1.18` menu intensity is unchanged. The sky overlay includes its source-alpha blend weight and byte-clamped tint; smoke colors follow the source's per-frame 8-bit truncation instead of a much slower floating-point exponential fade. These preserve the source's brightness rules without applying a global dimming filter to the other themes or menu controls.
 
-Only the title screen's panorama entry is replaced; Minecraft and NeoForge continue rendering the logo, splash, buttons, tooltips and branding. The themes use registered RenderPearl GUI pipelines and shared fullscreen geometry. Paradise adds two batched additive sprite layers with cached layouts. Normalized coordinates and the current framebuffer aspect ratio support window resizing and GUI scaling. The original panorama is skipped while the shader is enabled.
+The selected theme replaces the vanilla panorama on the title screen and on out-of-world menus, including Options and its submenus, Singleplayer, Create New World and Multiplayer. The animation continues across pages. The panorama blur and the default menu, list and tab-header backdrops are skipped when drawing the theme; controls, list entries, selection highlights, separators and tooltips remain native. Opening Options from an active world keeps its vanilla background. Screens with their own scene instead of a panorama, such as portal transitions and the end poem, also keep it.
+
+The themes use registered RenderPearl GUI pipelines and shared fullscreen geometry. Paradise adds two batched additive sprite layers with cached layouts. Normalized coordinates and the current framebuffer aspect ratio support window resizing and GUI scaling.
 
 The main-menu soundtrack for all five themes remains the supplied `ascent.ogg` from WrathOfTheGodsPublic. It streams from the mod resources and loops continuously without the original menu music's delay. It continues through the out-of-game menu pages and stops when entering a world or switching to a different music context, such as the credits. The original Music and Master volume controls apply. Muting music stops the track; restoring volume starts it again. The music switch is independent of the background shader switch.
 
@@ -33,7 +35,7 @@ Settings are in `config/supercube-star-nest-client.toml`:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `enabled` | `true` | Use the custom title background; `false` restores the original panorama |
+| `enabled` | `true` | Use the selected theme on the title screen and its menus; `false` restores the vanilla backgrounds and blur |
 | `musicEnabled` | `true` | Loop Ascent in the main menus; `false` restores the original menu soundtrack |
 | `theme` | `"AVATAR_WIND"` on first use | One of the five keys listed above; the theme button saves the selected value immediately |
 | `animationSpeed` | `1.0` | Multiplier for the selected background's original speed; `0` freezes it |
@@ -158,6 +160,15 @@ Mirror polyhedron client settings are in `config/supercube-mirror-polyhedron-cli
 | `viewDistance` | `64` | Rendering distance from the projection and beam bounds |
 
 Default reflection counts and marching budgets match the supplied shader. Increasing `samples` reduces aliasing in the repeated mirror images at additional GPU cost. The shape parameters are named constants in `mirror_polyhedron_bounds.glsl`; the inner sphere and refraction index are in `mirror_polyhedron_scene.glsl`.
+
+## Projector Rendering Cost
+
+- Five solid/volume projectors discard whole camera-facing proxy faces before rasterization, retaining the exit faces for views from inside and outside. Glass uses its rotating box plus near-plane padding instead of the much larger cube used for scale conversion. The visible surface, not the proxy, still supplies depth.
+- The Rubik projection no longer marches up to 300 times per pixel. Only the current turn changes geometry: a half-turn permutes the grid and face colors. Rays traverse the stationary grid and the moving slice, visiting at most seven cells per grid. Flat faces use a slab intersection; rounded edges and corners use a piecewise quadratic. The same hit and normal drive classic and improved transparency; only color passes resolve the sticker colors.
+- Mirror rays stay in shell space across reflection bounces. The rotation and camera-inside flag come from the vertex stage. Flat faces and the center sphere have direct normals away from intersections; edges and corners retain the original world-axis finite differences. The classic halo pass skips rays passing through the central part of the solid.
+- Black-hole density skips remaining noise octaves only when they cannot change the clamped result. Neonwave reuses lattice corners for its terrain normal and evaluates stars only when they can contribute. The hypercube core and beam reject invisible fragments before computing their animated highlights.
+
+These changes do not lower the configured quality, resolution, reflection count or view distance. No new gameplay or GPU timings were collected for this revision. For an A/B comparison, keep the same world, camera position, projector sizes, resolution and transparency mode; compare frame times with the same frame limiter and VSync settings. The older timings below refer to a previous black-hole-only change.
 
 ## Rendering API Research
 

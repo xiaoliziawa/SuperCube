@@ -80,11 +80,11 @@ public final class MenuBackgroundRenderer {
             .build();
     private static @Nullable ScreenRectangle cachedBounds;
 
-    public static void extractRenderState(GuiGraphicsExtractor graphics) {
+    public static boolean extractRenderState(GuiGraphicsExtractor graphics) {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         if (width <= 0 || height <= 0) {
-            return;
+            return false;
         }
         ScreenRectangle bounds = cachedBounds;
         if (bounds == null || bounds.width() != width || bounds.height() != height) {
@@ -119,5 +119,6 @@ public final class MenuBackgroundRenderer {
             graphics.submitGuiElementRenderState(new ParadiseParticlesRenderState(PARADISE_GALAXY_PIPELINE, GALAXY_TEXTURES.get(), bounds, time, true));
             graphics.nextStratum();
         }
+        return true;
     }
 }

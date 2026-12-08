@@ -18,7 +18,6 @@ layout(location = 0) out vec4 fragColor;
 
 layout(location = 0) in vec3 localPosition;
 layout(location = 1) flat in vec3 localCamera;
-layout(location = 2) flat in vec3 faceNormal;
 layout(location = 3) in vec3 viewPosition;
 layout(location = 4) flat in vec4 projectionColor;
 layout(location = 5) flat in float animationTime;
@@ -31,11 +30,11 @@ const vec2 PIXEL_SAMPLES[4] = vec2[4](vec2(-0.375, -0.125), vec2(0.375, 0.125),
         vec2(-0.125, 0.375), vec2(0.125, -0.375));
 
 void main() {
-    if (dot(faceNormal, localCamera - localPosition) >= 0.0) {
-        discard;
-    }
-
     vec3 rayVector = localPosition - localCamera;
+    #ifndef OIT_ALPHA_ONLY
+    vec3 pixelX = dFdx(rayVector);
+    vec3 pixelY = dFdy(rayVector);
+    #endif
     vec3 rayDirection = normalize(rayVector);
     float cameraDistanceSquared = dot(localCamera, localCamera);
     float b = dot(localCamera, rayDirection);
@@ -65,8 +64,6 @@ void main() {
     #ifdef OIT_ALPHA_ONLY
     executeAlphaOnlyPhase(depth, alpha);
     #else
-    vec3 pixelX = dFdx(rayVector);
-    vec3 pixelY = dFdy(rayVector);
     int samples = quality & ((1 << BLACK_HOLE_QUALITY_STEP_SHIFT) - 1);
     int steps = (quality & ((1 << BLACK_HOLE_DISK_BRIGHTNESS_SHIFT) - 1)) >> BLACK_HOLE_QUALITY_STEP_SHIFT;
     float diskBrightness = float(quality >> BLACK_HOLE_DISK_BRIGHTNESS_SHIFT);
@@ -75,15 +72,20 @@ void main() {
     if (insideProjection) {
         samples = min(samples, INTERIOR_PIXEL_SAMPLES);
     }
-    vec2 sampleCenter = samples == 1 ? PIXEL_SAMPLES[0]
-            : samples == 3 ? (PIXEL_SAMPLES[0] + PIXEL_SAMPLES[1] + PIXEL_SAMPLES[2]) / 3.0 : vec2(0.0);
-    vec3 color = vec3(0.0);
-    for (int sampleIndex = 0; sampleIndex < samples; sampleIndex++) {
-        vec2 jitter = PIXEL_SAMPLES[sampleIndex] - sampleCenter;
-        Ray ray = Ray(localCamera, normalize(rayVector + jitter.x * pixelX + jitter.y * pixelY));
-        color += radiance(ray, animationTime, ScreenSize.x, steps, diskBrightness, diskSamples);
+    vec3 color;
+    if (samples == 1) {
+        color = radiance(Ray(localCamera, rayDirection), animationTime, ScreenSize.x, steps, diskBrightness, diskSamples);
+    } else {
+        vec2 sampleCenter = samples == 3 ? (PIXEL_SAMPLES[0] + PIXEL_SAMPLES[1] + PIXEL_SAMPLES[2]) / 3.0 : vec2(0.0);
+        color = vec3(0.0);
+        for (int sampleIndex = 0; sampleIndex < samples; sampleIndex++) {
+            vec2 jitter = PIXEL_SAMPLES[sampleIndex] - sampleCenter;
+            Ray ray = Ray(localCamera, normalize(rayVector + jitter.x * pixelX + jitter.y * pixelY));
+            color += radiance(ray, animationTime, ScreenSize.x, steps, diskBrightness, diskSamples);
+        }
+        color /= float(samples);
     }
-    color = color / float(samples) * projectionColor.rgb;
+    color *= projectionColor.rgb;
     vec3 worldPosition = rayDirection * (entryDistance * worldScale);
     vec4 result = apply_fog(vec4(color, alpha), fog_spherical_distance(worldPosition), fog_cylindrical_distance(worldPosition),
             FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);

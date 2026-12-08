@@ -40,13 +40,20 @@ float map5(vec3 p) {
     float f = 0.5 * noise(q);
     q *= 2.02;
     f += 0.25 * noise(q);
+    float baseDensity = -0.5 - p.y;
+    float estimate = baseDensity + 1.75 * f;
+    const float threeOctaveBound = 1.75 * (0.125 + 0.0625 + 0.03125);
+    if (estimate <= -threeOctaveBound || estimate >= 1.0 + threeOctaveBound) return clamp(estimate, 0.0, 1.0);
     q *= 2.03;
     f += 0.125 * noise(q);
     q *= 2.01;
     f += 0.0625 * noise(q);
+    estimate = baseDensity + 1.75 * f;
+    const float lastOctaveBound = 1.75 * 0.03125;
+    if (estimate <= -lastOctaveBound || estimate >= 1.0 + lastOctaveBound) return clamp(estimate, 0.0, 1.0);
     q *= 2.02;
     f += 0.03125 * noise(q);
-    return clamp(1.5 - p.y - 2.0 + 1.75 * f, 0.0, 1.0);
+    return clamp(baseDensity + 1.75 * f, 0.0, 1.0);
 }
 
 float tri(float x) {
@@ -131,6 +138,7 @@ void integrateDisk(vec3 position, vec3 direction, float stepLength, int maxSampl
         float density;
         vec4 ringColor;
         getCloudColorAndDensity(point, time, ringColor, density);
+        if (density <= 0.0) continue;
         ringColor *= sampleLength;
         float tau = density * (1.0 - ringColor.w) * sampleLength;
         transmittance *= exp(-tau);
@@ -156,8 +164,8 @@ vec3 radiance(Ray ray, float time, float resolution, int steps, float diskBright
         if (distanceSquared <= BLACK_HOLE_RADIUS * BLACK_HOLE_RADIUS) {
             return clamp(sum * diskBrightness, 0.0, 1.0);
         }
-        vec3 gravity = -p * inversesqrt(distanceSquared) * (GRAVITY / distanceSquared);
-        vec3 nextDirection = currentRay.dir + marchingStep * gravity;
+        float inverseRadius = inversesqrt(distanceSquared);
+        vec3 nextDirection = currentRay.dir - p * ((marchingStep * GRAVITY) * inverseRadius * inverseRadius * inverseRadius);
         float directionLengthSquared = dot(nextDirection, nextDirection);
         if (directionLengthSquared <= EPSILON) {
             return clamp(sum * diskBrightness, 0.0, 1.0);
@@ -170,7 +178,8 @@ vec3 radiance(Ray ray, float time, float resolution, int steps, float diskBright
                 return clamp(sum * diskBrightness, 0.0, 1.0);
             }
         }
-        if (distanceSquared >= diskBoundsSquared.x && distanceSquared <= diskBoundsSquared.y) {
+        if (abs(p.y) <= RING_THICKNESS + marchingStep * abs(currentRay.dir.y)
+                && distanceSquared >= diskBoundsSquared.x && distanceSquared <= diskBoundsSquared.y) {
             integrateDisk(p, currentRay.dir, marchingStep, diskSamples, cloudTime, sum, transmittance);
         }
         currentRay.origin += currentRay.dir * marchingStep;

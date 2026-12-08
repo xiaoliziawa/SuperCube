@@ -21,6 +21,9 @@ void main() {
     float distanceToEdge = length(vec2(beyondEndpoint, edgeCoordinates.y));
     float antialias = max(fwidth(distanceToEdge), edgeWidth * 0.05);
     float core = 1.0 - smoothstep(edgeWidth - antialias, edgeWidth + antialias, distanceToEdge);
+    #ifdef HYPERCUBE_CORE_PASS
+    if (core <= 0.0) discard;
+    #endif
     float normalizedDistance = distanceToEdge / edgeWidth;
     float halo = exp(-normalizedDistance * normalizedDistance * 0.5)
             * (1.0 - smoothstep(GLOW_RADIUS - 1.0, GLOW_RADIUS, normalizedDistance));

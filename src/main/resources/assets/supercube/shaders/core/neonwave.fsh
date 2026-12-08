@@ -16,7 +16,6 @@ layout(location = 0) out vec4 fragColor;
 
 layout(location = 0) in vec3 localPosition;
 layout(location = 1) flat in vec3 localCamera;
-layout(location = 2) flat in vec3 faceNormal;
 layout(location = 3) in vec3 viewPosition;
 layout(location = 4) flat in vec4 projectionColor;
 layout(location = 5) flat in float animationTime;
@@ -26,10 +25,10 @@ layout(location = 7) flat in int quality;
 const float MIN_VIEW_DEPTH = 0.051;
 
 void main() {
-    if (dot(faceNormal, localCamera - localPosition) >= 0.0) {
-        discard;
-    }
     vec3 rayDirection = normalize(localPosition - localCamera);
+    #ifndef OIT_ALPHA_ONLY
+    float pixelAngle = max(length(dFdx(rayDirection)), length(dFdy(rayDirection)));
+    #endif
     float b = dot(localCamera, rayDirection);
     float discriminant = b * b - dot(localCamera, localCamera) + NEONWAVE_SCENE_RADIUS * NEONWAVE_SCENE_RADIUS;
     if (discriminant <= 0.0) {
@@ -58,7 +57,6 @@ void main() {
     #ifdef OIT_ALPHA_ONLY
     executeAlphaOnlyPhase(depth, alpha);
     #else
-    float pixelAngle = max(length(dFdx(rayDirection)), length(dFdy(rayDirection)));
     vec3 color = neonwave(localCamera, rayDirection, vec2(entryDistance, exitDistance), animationTime, quality, pixelAngle);
     vec4 result = apply_fog(vec4(color * projectionColor.rgb, alpha),
             fog_spherical_distance(entryView), fog_cylindrical_distance(entryView),

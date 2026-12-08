@@ -77,17 +77,6 @@ vec4 shadePatch(vec3 position, vec3 normal, vec3 lightDir, float edgeAlpha) {
     return shaded;
 }
 
-void calcColor(vec3 ro, vec3 rd, float distance, bool selfIntersect, float selfDistance,
-        out vec4 layerColor, out vec4 selfColor) {
-    vec3 pos = ro + rd * distance;
-    layerColor = vec4(getColor(pos / GLASS_CUBE_SCENE_SCALE), patchEdgeFade(pos));
-    selfColor = vec4(0.0);
-    if (selfIntersect) {
-        pos = ro + rd * selfDistance;
-        selfColor = vec4(getColor(pos / GLASS_CUBE_SCENE_SCALE), patchEdgeFade(pos));
-    }
-}
-
 bool iBilinearPatch(vec3 ro, vec3 rd, vec4 ps, vec4 ph, out float distance, out vec3 normal,
         out bool selfIntersect, out float selfDistance, out vec3 selfNormal, out float fade, out float selfFade) {
     vec3 va = vec3(0.0, 0.0, ph.x + ph.w - ph.y - ph.z);
@@ -228,18 +217,18 @@ vec4 insides(vec3 ro, vec3 rd, vec3 faceNormal, vec3 lightDir, out float farthes
                 fade, selfFade) || hitDistance <= 0.0) {
             continue;
         }
-        vec4 color;
-        vec4 colorSelf;
-        calcColor(ro, rd, hitDistance, selfIntersect, selfDistance, color, colorSelf);
-        if (color.a <= 0.0) {
+        vec3 hitPosition = ro + rd * hitDistance;
+        float edgeAlpha = patchEdgeFade(hitPosition);
+        if (edgeAlpha <= 0.0) {
             continue;
         }
 
         layerDistance[i] = vec3(hitDistance, float(selfIntersect), selfDistance);
-        layerColor[i] = shadePatch(ro + rd * hitDistance, hitNormal, lightDir, color.a) * min(fade * 5.0, 1.0);
+        layerColor[i] = shadePatch(hitPosition, hitNormal, lightDir, edgeAlpha) * min(fade * 5.0, 1.0);
 
         if (selfIntersect) {
-            vec4 shadedSelf = shadePatch(ro + rd * selfDistance, selfNormal, lightDir, colorSelf.a);
+            vec3 selfPosition = ro + rd * selfDistance;
+            vec4 shadedSelf = shadePatch(selfPosition, selfNormal, lightDir, patchEdgeFade(selfPosition));
             shadedSelf.rgb *= min(selfFade * 5.0, 1.0);
             selfColor[i] = shadedSelf;
         }
@@ -336,7 +325,7 @@ vec3 glassCube(vec3 localEye, vec3 localDirection, vec3 surfaceNormal, float sur
         if (farthest > 0.0) {
             layers[bounce] = vec4(innerColor.rgb * transmission, innerColor.a);
         }
-        if (farthest <= 0.0 || innerColor.a < 1.0) {
+        if (bounce == 0 && layers[0].a < 1.0) {
             float exitDistance = glassCubeExit(exitOrigin, refractedDirection, exitNormal);
             vec3 exitPoint = exitOrigin + exitDistance * refractedDirection;
             exitNormal = exitNormal.xzy;
@@ -347,6 +336,8 @@ vec3 glassCube(vec3 localEye, vec3 localDirection, vec3 surfaceNormal, float sur
             exitOrigin = exitPoint;
             exitOrigin.z = max(exitOrigin.z, EXIT_HEIGHT_CLAMP);
             transmission *= fresnel;
+        } else {
+            break;
         }
     }
 

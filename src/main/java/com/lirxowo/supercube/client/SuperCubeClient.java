@@ -1,6 +1,7 @@
 package com.lirxowo.supercube.client;
 
 import com.lirxowo.supercube.SuperCube;
+import com.lirxowo.supercube.client.paint.PaintClient;
 import com.lirxowo.supercube.client.renderer.BlackHoleRenderer;
 import com.lirxowo.supercube.client.renderer.BlackHoleRenderTypes;
 import com.lirxowo.supercube.client.renderer.GlassCubeRenderer;
@@ -11,20 +12,30 @@ import com.lirxowo.supercube.client.renderer.MirrorPolyhedronRenderer;
 import com.lirxowo.supercube.client.renderer.MirrorPolyhedronRenderTypes;
 import com.lirxowo.supercube.client.renderer.NeonwaveRenderer;
 import com.lirxowo.supercube.client.renderer.NeonwaveRenderTypes;
+import com.lirxowo.supercube.client.renderer.PaintRenderTypes;
 import com.lirxowo.supercube.client.renderer.RubikCubeRenderer;
 import com.lirxowo.supercube.client.renderer.RubikCubeRenderTypes;
 import com.lirxowo.supercube.client.renderer.gui.MenuBackgroundRenderer;
 import com.lirxowo.supercube.client.screen.ProjectionScreen;
 import com.lirxowo.supercube.registry.SuperCubeContent;
+import com.lirxowo.supercube.network.PaintResultPayload;
+import com.lirxowo.supercube.network.PaintSyncPayload;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 
 @EventBusSubscriber(modid = SuperCube.MODID, value = Dist.CLIENT)
 public final class SuperCubeClient {
+    @SubscribeEvent
+    public static void registerPayloads(RegisterClientPayloadHandlersEvent event) {
+        event.register(PaintSyncPayload.TYPE, PaintClient::synchronize);
+        event.register(PaintResultPayload.TYPE, PaintClient::complete);
+    }
+
     @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(SuperCubeContent.PROJECTION_MENU.get(), ProjectionScreen::new);
@@ -42,6 +53,8 @@ public final class SuperCubeClient {
 
     @SubscribeEvent
     public static void registerPipelines(RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(PaintRenderTypes.PIPELINE);
+        event.registerOitPipelineSet(PaintRenderTypes.OIT_PIPELINES);
         event.registerPipeline(HypercubeRenderTypes.PIPELINE);
         event.registerPipeline(HypercubeRenderTypes.GLOW_PIPELINE);
         event.registerOitPipelineSet(HypercubeRenderTypes.OIT_PIPELINES);

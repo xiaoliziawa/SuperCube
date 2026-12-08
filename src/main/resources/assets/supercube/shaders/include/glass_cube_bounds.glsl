@@ -34,13 +34,6 @@ float box(vec3 ro, vec3 rd, vec3 halfSize, out vec3 boxNormal, bool entering) {
     return entering ? tin : tout;
 }
 
-// The source scene is z-up; rotate the player's ray into that space, then spin it around the vertical axis.
-void glassCubeLocalRay(vec3 eye, vec3 direction, float time, out vec3 localEye, out vec3 localDirection) {
-    float spinAngle = time * GLASS_CUBE_SPIN_SPEED;
-    localEye = rotz(spinAngle) * vec3(eye.x, -eye.z, eye.y);
-    localDirection = rotz(spinAngle) * vec3(direction.x, -direction.z, direction.y);
-}
-
 bool glassCubeInside(vec3 localEye) {
     return all(lessThan(abs(localEye), GLASS_CUBE_BOX_DIMS));
 }

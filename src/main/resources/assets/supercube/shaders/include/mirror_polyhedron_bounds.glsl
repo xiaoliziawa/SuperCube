@@ -25,8 +25,6 @@ const vec3 MIRROR_POLY_VERTEX = normalize(MIRROR_POLY_U * MIRROR_PLANE_AB
 const vec3 MIRROR_PLANE_BC = normalize(MIRROR_VERTEX_BC);
 const vec3 MIRROR_PLANE_CA = normalize(MIRROR_VERTEX_CA);
 
-mat3 mirrorRotation;
-
 mat3 mirrorAlign(vec3 direction, vec3 reference) {
     vec3 crossAxis = cross(reference, direction);
     float cosine = dot(reference, direction);
@@ -54,21 +52,35 @@ mat3 mirrorRotationAt(float time) {
     return mirrorAlign(normalize(direction), normalize(reference));
 }
 
-vec3 mirrorShape(vec3 position) {
-    vec3 folded = position * mirrorRotation / MIRROR_POLY_ZOOM;
+vec3 mirrorFoldedPosition(vec3 position) {
+    vec3 folded = position / MIRROR_POLY_ZOOM;
     for (int fold = 0; fold < MIRROR_POLY_TYPE; fold++) {
         folded.xy = abs(folded.xy);
         folded -= 2.0 * min(0.0, dot(folded, MIRROR_FOLD_NORMAL)) * MIRROR_FOLD_NORMAL;
     }
-    folded -= MIRROR_POLY_VERTEX;
-    float planeDistance = max(dot(folded, MIRROR_PLANE_AB),
-            max(dot(folded, MIRROR_PLANE_BC), dot(folded, MIRROR_PLANE_CA)));
+    return folded - MIRROR_POLY_VERTEX;
+}
+
+vec3 mirrorPlanes(vec3 folded) {
+    return vec3(dot(folded, MIRROR_PLANE_AB), dot(folded, MIRROR_PLANE_BC), dot(folded, MIRROR_PLANE_CA));
+}
+
+float mirrorFurthestPlane(vec3 planes) {
+    return max(planes.x, max(planes.y, planes.z));
+}
+
+float mirrorEdgeDistance(vec3 folded) {
     vec3 edgeAB = vec3(max(folded.x, 0.0), folded.yz);
     vec3 edgeCA = vec3(folded.x, max(folded.y, 0.0), folded.z);
     vec3 edgeBC = folded - min(0.0, dot(folded, MIRROR_FOLD_NORMAL)) * MIRROR_FOLD_NORMAL;
-    float edgeDistance = sqrt(min(dot(edgeAB, edgeAB),
+    return sqrt(min(dot(edgeAB, edgeAB),
             min(dot(edgeCA, edgeCA), dot(edgeBC, edgeBC)))) - MIRROR_EDGE_RADIUS;
-    return vec3(planeDistance, edgeDistance, length(folded) - MIRROR_CORNER_RADIUS) * MIRROR_POLY_ZOOM;
+}
+
+vec3 mirrorShape(vec3 position) {
+    vec3 folded = mirrorFoldedPosition(position);
+    return vec3(mirrorFurthestPlane(mirrorPlanes(folded)), mirrorEdgeDistance(folded),
+            length(folded) - MIRROR_CORNER_RADIUS) * MIRROR_POLY_ZOOM;
 }
 
 float mirrorOuterDistance(vec3 position, bool inside) {
@@ -111,13 +123,6 @@ bool mirrorTraceOuter(vec3 origin, vec3 direction, vec2 rayRange, bool inside, i
         }
     }
     return false;
-}
-
-vec3 mirrorOuterNormal(vec3 position, bool inside) {
-    vec2 offset = vec2(MIRROR_NORMAL_OFFSET, 0.0);
-    return normalize(vec3(mirrorOuterDistance(position + offset.xyy, inside) - mirrorOuterDistance(position - offset.xyy, inside),
-            mirrorOuterDistance(position + offset.yxy, inside) - mirrorOuterDistance(position - offset.yxy, inside),
-            mirrorOuterDistance(position + offset.yyx, inside) - mirrorOuterDistance(position - offset.yyx, inside)));
 }
 
 float mirrorHaloOpacity(float edgeDistance) {

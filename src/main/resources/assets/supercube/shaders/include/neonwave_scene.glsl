@@ -35,30 +35,26 @@ vec2 hash2(vec2 point) {
     return fract(sin(vec2(dot(point, vec2(127.1, 311.7)), dot(point, vec2(269.5, 183.3)))) * 43758.5453123);
 }
 
-float valueNoise(vec2 point) {
-    vec2 cell = floor(point);
-    vec2 fraction = fract(point);
-    vec2 blend = fraction * fraction * (3.0 - 2.0 * fraction);
-    return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), blend.x),
-            mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0)), blend.x), blend.y);
+vec4 terrainCorners(vec2 cell) {
+    return vec4(hash(cell), hash(cell + vec2(1.0, 0.0)), hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0)));
 }
 
-vec2 terrainHeights(vec2 point, float time) {
+float terrainNoise(vec4 corners, vec2 fraction) {
+    vec2 blend = fraction * fraction * (3.0 - 2.0 * fraction);
+    return mix(mix(corners.x, corners.y, blend.x), mix(corners.z, corners.w, blend.x), blend.y);
+}
+
+float terrainHeight(vec2 point, float time) {
     point.y += time * TERRAIN_SCROLL_SPEED;
     point *= TERRAIN_FREQUENCY;
     float high = 0.0;
-    float low = 0.0;
     float amplitude = 1.0;
     for (int octave = 0; octave < TERRAIN_OCTAVES; octave++) {
-        float value = amplitude * valueNoise(point);
-        high += value;
-        if (octave < 2) {
-            low += value;
-        }
+        high += amplitude * terrainNoise(terrainCorners(floor(point)), fract(point));
         amplitude *= 0.5;
         point *= 2.0;
     }
-    return (vec2(high, low) - vec2(TERRAIN_OFFSET, 2.15)) * TERRAIN_HEIGHT_SCALE;
+    return (high - TERRAIN_OFFSET) * TERRAIN_HEIGHT_SCALE;
 }
 
 bool traceTerrain(vec3 origin, vec3 direction, vec2 interval, float time, int steps, float pixelAngle,
@@ -83,19 +79,20 @@ bool traceTerrain(vec3 origin, vec3 direction, vec2 interval, float time, int st
         return false;
     }
     float minimumStep = (end - start) / float(max(steps - 1, 1));
+    float stepScale = 0.9 / max(slopeBound, EPSILON);
     float previous = start;
     float travel = start;
     for (int stepIndex = 0; stepIndex < steps && travel <= end; stepIndex++) {
         vec3 point = origin + direction * travel;
-        float distance = point.y - terrainHeights(point.xz, time).x;
+        float distance = point.y - terrainHeight(point.xz, time);
         float tolerance = max(0.001, travel * pixelAngle * 0.35);
         if (distance <= tolerance) {
             float low = previous;
             float high = travel;
-            for (int refinement = 0; refinement < TERRAIN_REFINEMENT_STEPS; refinement++) {
+            for (int refinement = 0; refinement < TERRAIN_REFINEMENT_STEPS && low < high; refinement++) {
                 float middle = (low + high) * 0.5;
                 vec3 candidate = origin + direction * middle;
-                if (candidate.y - terrainHeights(candidate.xz, time).x <= tolerance) {
+                if (candidate.y - terrainHeight(candidate.xz, time) <= tolerance) {
                     high = middle;
                 } else {
                     low = middle;
@@ -109,15 +106,37 @@ bool traceTerrain(vec3 origin, vec3 direction, vec2 interval, float time, int st
             break;
         }
         previous = travel;
-        travel = min(travel + max(distance * 0.9 / max(slopeBound, EPSILON), minimumStep), end);
+        travel = min(travel + max(distance * stepScale, minimumStep), end);
     }
     return false;
 }
 
 vec3 terrainColor(vec3 point, float distance, float time) {
-    vec2 heights = terrainHeights(point.xz, time);
-    vec3 normal = normalize(vec3(heights.x - terrainHeights(point.xz + vec2(TERRAIN_NORMAL_STEP, 0.0), time).x,
-            TERRAIN_NORMAL_STEP, heights.x - terrainHeights(point.xz + vec2(0.0, TERRAIN_NORMAL_STEP), time).x));
+    vec2 position = (point.xz + vec2(0.0, time * TERRAIN_SCROLL_SPEED)) * TERRAIN_FREQUENCY;
+    vec2 offset = TERRAIN_FREQUENCY * TERRAIN_NORMAL_STEP;
+    float amplitude = 1.0;
+    vec3 samples = vec3(0.0);
+    float low = 0.0;
+    for (int octave = 0; octave < TERRAIN_OCTAVES; octave++) {
+        vec2 cell = floor(position);
+        vec2 fraction = fract(position);
+        vec4 corners = terrainCorners(cell);
+        vec2 adjacent = fraction + offset;
+        vec4 alongX = corners;
+        vec4 alongZ = corners;
+        if (adjacent.x >= 1.0) alongX = vec4(corners.y, hash(cell + vec2(2.0, 0.0)), corners.w, hash(cell + vec2(2.0, 1.0)));
+        if (adjacent.y >= 1.0) alongZ = vec4(corners.zw, hash(cell + vec2(0.0, 2.0)), hash(cell + vec2(1.0, 2.0)));
+        float height = amplitude * terrainNoise(corners, fraction);
+        samples += vec3(height, amplitude * terrainNoise(alongX, vec2(fract(adjacent.x), fraction.y)),
+                amplitude * terrainNoise(alongZ, vec2(fraction.x, fract(adjacent.y))));
+        if (octave < 2) low += height;
+        amplitude *= 0.5;
+        position *= 2.0;
+        offset *= 2.0;
+    }
+    vec2 heights = (vec2(samples.x, low) - vec2(TERRAIN_OFFSET, 2.15)) * TERRAIN_HEIGHT_SCALE;
+    vec3 normal = normalize(vec3((samples.x - samples.y) * TERRAIN_HEIGHT_SCALE, TERRAIN_NORMAL_STEP,
+            (samples.x - samples.z) * TERRAIN_HEIGHT_SCALE));
     float depthFade = exp(-0.2 * distance);
     vec3 ambient = hsv2rgb(vec3(mix(0.9, 0.6, depthFade), 0.9, mix(1.0, 0.025, depthFade)));
     vec3 glow = hsv2rgb(vec3(0.6, 0.5, tanhApprox(exp(-mix(2.0, 8.0, depthFade) * (heights.x - heights.y)))));
@@ -157,7 +176,10 @@ vec3 stars(vec3 direction, float time) {
 vec3 skyColor(vec3 direction, float time) {
     float lightFacing = pow(max(dot(LIGHT_DIRECTION, direction), 0.0), 80.0);
     float lightIntensity = 0.02 * mix(1.0, 10.0, lightFacing) / (abs(direction.y + 0.055) + 0.025);
-    vec3 color = stars(direction, time) * (1.0 - smoothstep(0.0, 0.5, lightIntensity)) * step(-0.055, direction.y);
+    vec3 color = vec3(0.0);
+    if (direction.y >= -0.055 && lightIntensity < 0.5) {
+        color = stars(direction, time) * (1.0 - smoothstep(0.0, 0.5, lightIntensity));
+    }
     color += (1.0 - smoothstep(0.0, 0.4, direction.y)) * hsv2rgb(vec3(0.6, 0.9, 0.075));
     color += tanh(hsv2rgb(vec3(0.75, 0.8, 1.0)) * lightIntensity);
     return color;
@@ -176,7 +198,6 @@ vec3 toneMap(vec3 color) {
 
 vec3 neonwave(vec3 origin, vec3 direction, vec2 interval, float time, int steps, float pixelAngle) {
     vec3 skyDirection = normalize(origin + direction * interval.y);
-    vec3 color = skyColor(skyDirection, time);
     vec3 moonOffset = origin - MOON_CENTER;
     float moonB = dot(moonOffset, direction);
     float moonDiscriminant = moonB * moonB - dot(moonOffset, moonOffset) + MOON_RADIUS * MOON_RADIUS;
@@ -188,14 +209,7 @@ vec3 neonwave(vec3 origin, vec3 direction, vec2 interval, float time, int steps,
         float far = -moonB + root;
         moonDistance = near >= interval.x ? near : far;
         moonHit = moonDistance >= interval.x && moonDistance < interval.y;
-        if (moonHit) {
-            vec3 normal = (origin + direction * moonDistance - MOON_CENTER) / MOON_RADIUS;
-            color = moonColor(normal);
-        }
     }
-    float closestDistance = clamp(-moonB, interval.x, interval.y);
-    float haloDistance = max(length(moonOffset + direction * closestDistance) / MOON_RADIUS - 1.0, 0.0);
-    color += hsv2rgb(vec3(0.76, 0.75, 0.16)) * exp(-haloDistance * 12.0);
 
     vec3 terrainPosition;
     float terrainDistance;
@@ -204,8 +218,12 @@ vec3 neonwave(vec3 origin, vec3 direction, vec2 interval, float time, int steps,
         float distance = terrainDistance - interval.x;
         vec3 terrain = terrainColor(terrainPosition, distance, time);
         float fog = 1.0 - exp(-0.018 * distance * distance);
-        color = mix(terrain, skyColor(normalize(vec3(skyDirection.x, -0.055, skyDirection.z)), time), fog * 0.7);
+        return toneMap(mix(terrain, skyColor(normalize(vec3(skyDirection.x, -0.055, skyDirection.z)), time), fog * 0.7));
     }
+    vec3 color = moonHit ? moonColor((moonOffset + direction * moonDistance) / MOON_RADIUS) : skyColor(skyDirection, time);
+    float closestDistance = clamp(-moonB, interval.x, interval.y);
+    float haloDistance = max(length(moonOffset + direction * closestDistance) / MOON_RADIUS - 1.0, 0.0);
+    color += hsv2rgb(vec3(0.76, 0.75, 0.16)) * exp(-haloDistance * 12.0);
     return toneMap(color);
 }
 

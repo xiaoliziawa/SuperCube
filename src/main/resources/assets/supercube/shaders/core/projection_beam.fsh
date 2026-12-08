@@ -23,12 +23,13 @@ void main() {
     float facing = abs(dot(normalize(viewNormal), normalize(viewPosition + vec3(0.0, 0.0, 0.00001))));
     float silhouetteFade = smoothstep(0.0, 0.45, facing);
     float heightFade = smoothstep(0.0, 0.04, height) * (1.0 - smoothstep(0.35, 1.0, height));
-    float rays = pow(0.5 + 0.5 * sin(beamCoordinates.x * TAU * 12.0 - animationPhase * 0.4), 10.0);
-    float sweep = pow(0.5 + 0.5 * sin(height * TAU * 4.0 - animationPhase * 4.0), 8.0);
-    float intensity = (0.35 + rays * 0.3 + sweep * 0.15) * mix(1.0, 0.35, height);
     float fogVisibility = 1.0 - total_fog_value(sphericalVertexDistance, cylindricalVertexDistance,
             FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd);
-    float alpha = min(0.99, beamColor.a * silhouetteFade * heightFade * intensity * fogVisibility);
+    float coverage = beamColor.a * silhouetteFade * heightFade * mix(1.0, 0.35, height) * fogVisibility;
+    if (coverage * 0.8 < 0.001) discard;
+    float rays = pow(0.5 + 0.5 * sin(beamCoordinates.x * TAU * 12.0 - animationPhase * 0.4), 10.0);
+    float sweep = pow(0.5 + 0.5 * sin(height * TAU * 4.0 - animationPhase * 4.0), 8.0);
+    float alpha = min(0.99, coverage * (0.35 + rays * 0.3 + sweep * 0.15));
     if (alpha < 0.001) {
         discard;
     }

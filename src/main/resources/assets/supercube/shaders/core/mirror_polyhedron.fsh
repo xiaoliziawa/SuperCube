@@ -11,16 +11,18 @@ vec4 projectionFragmentCoordinates;
 
 #include "supercube:mirror_polyhedron_bounds.glsl"
 #ifndef OIT_ALPHA_ONLY
+#ifndef MIRROR_POLYHEDRON_GLOW_PASS
+layout(location = 8) flat in mat3 shellToWorld;
+#endif
 #include "supercube:mirror_polyhedron_scene.glsl"
 layout(location = 0) out vec4 fragColor;
 #endif
 
 layout(location = 0) in vec3 localPosition;
 layout(location = 1) flat in vec3 localCamera;
-layout(location = 2) flat in vec3 faceNormal;
+layout(location = 2) flat in int cameraInsideShell;
 layout(location = 3) in vec3 viewPosition;
 layout(location = 4) flat in vec4 projectionColor;
-layout(location = 5) flat in float animationTime;
 layout(location = 6) flat in float worldScale;
 layout(location = 7) flat in int quality;
 
@@ -37,10 +39,9 @@ void main() {
     vec3 pixelStepX = dFdx(rayDirection);
     vec3 pixelStepY = dFdy(rayDirection);
     #endif
-    if (dot(faceNormal, localCamera - localPosition) >= 0.0 || projectionColor.a < 0.001) {
+    if (projectionColor.a < 0.001) {
         discard;
     }
-    mirrorRotation = mirrorRotationAt(animationTime);
     vec2 rayRange;
     if (!mirrorRayBounds(localCamera, rayDirection, rayRange)) {
         discard;
@@ -49,7 +50,16 @@ void main() {
     if (rayRange.y <= rayRange.x) {
         discard;
     }
-    bool inside = bool(mirrorShape(localCamera).x < 0.0);
+    bool inside = cameraInsideShell != 0;
+    #ifdef MIRROR_POLYHEDRON_GLOW_PASS
+    const float innerBound = 0.5 * MIRROR_POLY_ZOOM * min(dot(MIRROR_POLY_VERTEX, MIRROR_PLANE_AB),
+            min(dot(MIRROR_POLY_VERTEX, MIRROR_PLANE_BC), dot(MIRROR_POLY_VERTEX, MIRROR_PLANE_CA)));
+    float closest = clamp(-dot(localCamera, rayDirection), rayRange.x, rayRange.y);
+    vec3 closestPoint = localCamera + closest * rayDirection;
+    if (dot(closestPoint, closestPoint) < innerBound * innerBound) {
+        discard;
+    }
+    #endif
     int outerSteps = clamp((quality >> MIRROR_POLYHEDRON_OUTER_STEP_SHIFT) & 255, 32, 128);
     float surfaceDistance;
     vec2 glowDistances;

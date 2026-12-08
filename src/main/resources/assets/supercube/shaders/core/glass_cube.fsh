@@ -18,37 +18,28 @@ layout(location = 0) out vec4 fragColor;
 
 layout(location = 0) in vec3 localPosition;
 layout(location = 1) flat in vec3 localCamera;
-layout(location = 2) flat in vec3 faceNormal;
 layout(location = 3) in vec3 viewPosition;
 layout(location = 4) flat in vec4 projectionColor;
-layout(location = 5) flat in float animationTime;
 layout(location = 6) flat in float worldScale;
 
 const float MIN_VIEW_DEPTH = 0.051;
 
 void main() {
-    if (dot(faceNormal, localCamera - localPosition) >= 0.0) {
-        discard;
-    }
     vec3 rayVector = localPosition - localCamera;
     float rayLength = length(rayVector);
     if (rayLength <= 0.00001) {
         discard;
     }
-    vec3 rayDirection = rayVector / rayLength;
-
-    vec3 localEye;
-    vec3 localDirection;
-    glassCubeLocalRay(localCamera, rayDirection, animationTime, localEye, localDirection);
+    vec3 localDirection = rayVector / rayLength;
 
     // From outside, the cube is seen through its front face; from inside, through the back face.
-    bool inside = glassCubeInside(localEye);
+    bool inside = glassCubeInside(localCamera);
     float surfaceDistance;
     vec3 surfaceNormal;
     if (inside) {
-        surfaceDistance = glassCubeExit(localEye, localDirection, surfaceNormal);
+        surfaceDistance = glassCubeExit(localCamera, localDirection, surfaceNormal);
     } else {
-        surfaceDistance = glassCubeEntry(localEye, localDirection, surfaceNormal);
+        surfaceDistance = glassCubeEntry(localCamera, localDirection, surfaceNormal);
     }
     if (surfaceDistance <= 0.0) {
         discard;
@@ -70,7 +61,7 @@ void main() {
     #ifdef OIT_ALPHA_ONLY
     executeAlphaOnlyPhase(depth, alpha);
     #else
-    vec3 color = glassCube(localEye, localDirection, surfaceNormal, surfaceDistance, inside);
+    vec3 color = glassCube(localCamera, localDirection, surfaceNormal, surfaceDistance, inside);
     vec4 result = apply_fog(vec4(color * projectionColor.rgb, alpha),
             fog_spherical_distance(surfaceView), fog_cylindrical_distance(surfaceView),
             FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);

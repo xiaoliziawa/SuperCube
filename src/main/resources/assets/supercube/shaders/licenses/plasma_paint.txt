@@ -1,0 +1,12 @@
+Plasma paint shader
+
+Adapted from the plasma-lines GLSL fragment supplied with the feature request.
+The supplied fragment did not identify its original author or source page.
+
+Original notice:
+This work is protected under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
+https://creativecommons.org/licenses/by-nc-sa/3.0/deed.en_US
+
+The adapted fragment remains under CC BY-NC-SA 3.0. Changes replace the 16 overlapping
+lines and background with one thick surface stroke, rounded ends, antialiasing,
+world fog and Minecraft classic/OIT rendering support.

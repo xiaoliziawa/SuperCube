@@ -4,6 +4,7 @@ import com.lirxowo.supercube.SuperCube;
 import com.lirxowo.supercube.block.ProjectorBlock;
 import com.lirxowo.supercube.block.entity.ProjectorBlockEntity;
 import com.lirxowo.supercube.menu.ProjectionMenu;
+import com.lirxowo.supercube.item.PlasmaBrushItem;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -32,6 +33,8 @@ public final class SuperCubeContent {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> MENU_MUSIC = SOUNDS.register("music.menu",
             () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(SuperCube.MODID, "music.menu")));
+    public static final DeferredItem<PlasmaBrushItem> PLASMA_BRUSH = ITEMS.registerItem(
+            "plasma_brush", PlasmaBrushItem::new, properties -> properties.stacksTo(1));
 
     public static final DeferredBlock<ProjectorBlock> HYPERCUBE = registerProjector(
             "hypercube", () -> SuperCubeContent.HYPERCUBE_BLOCK_ENTITY.get());
@@ -87,6 +90,9 @@ public final class SuperCubeContent {
     }
 
     private static void addCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey().equals(CreativeModeTabs.TOOLS_AND_UTILITIES)) {
+            event.accept(PLASMA_BRUSH.get());
+        }
         if (event.getTabKey().equals(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
             event.accept(HYPERCUBE_ITEM.get());
             event.accept(BLACK_HOLE_ITEM.get());
